@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ariadne Datenbank</title>
+<link rel="icon" href="data:,">
+<style>
+:root{color-scheme:light;--bg:#f3f5f2;--fl:#fff;--tx:#1c2623;--ma:#5a6863;--li:#d0d9d4;--ak:#22594b;--hell:#e0eee8;--warn:#fdf0d5;--wt:#7a4a05;--rot:#a3281e;--rh:#fbe6e3}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 "Segoe UI",system-ui,sans-serif}
+main{display:grid;grid-template-columns:320px minmax(0,1fr);height:100vh}
+aside{background:var(--fl);border-right:1px solid var(--li);display:flex;flex-direction:column;min-height:0}
+aside header{padding:16px 16px 10px}h1{font-size:20px;margin:0 0 10px}h2{font-size:17px;margin:0 0 10px}
+button,input,select{font:inherit;color:inherit}input,select{color:var(--tx);padding:7px 9px;border:1px solid var(--li);border-radius:6px;background:var(--fl);min-width:0;width:100%}
+button{background:var(--fl);border:1px solid var(--li);border-radius:6px;padding:7px 13px;cursor:pointer}button:hover:enabled{border-color:var(--ak)}button:disabled{opacity:.45;cursor:default}
+button.h{background:var(--ak);border-color:var(--ak);color:#fff}:focus-visible{outline:2px solid var(--ak);outline-offset:1px}
+aside select{margin-top:8px}#liste{overflow:auto;flex:1;margin:0;padding:0;list-style:none;border-top:1px solid var(--li)}
+#liste button{width:100%;text-align:left;border:0;border-bottom:1px solid var(--li);border-radius:0;padding:9px 16px}#liste button:hover{background:var(--bg)}#liste .an{background:var(--hell)}
+#liste small,small{color:var(--ma);font-size:14px;display:block}.offen::after{content:"offen";float:right;background:var(--warn);color:var(--wt);font-size:13px;border-radius:4px;padding:1px 6px}
+#rechts{overflow:auto;min-height:0}#form{padding:20px 24px 100px;max-width:1080px}
+.kopf{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap;margin-bottom:14px}.kopf h2{font-size:25px;margin:0}
+section{background:var(--fl);border:1px solid var(--li);border-radius:8px;padding:16px;margin-bottom:14px}
+.zeile{display:grid;gap:8px 10px;align-items:end;padding:10px 0;border-top:1px solid var(--li)}.zeile:first-of-type{border:0;padding-top:0}
+.zeile label{font-size:14px;color:var(--ma);min-width:0}.zeile label span{display:block}
+.z{grid-template-columns:minmax(120px,2fr) minmax(100px,1fr) 118px 118px}.z .q{grid-column:1/3}.z .st{grid-column:3/5}
+.abgelehnt input:not(.quelle){text-decoration:line-through;color:var(--ma)}.geprüft{box-shadow:inset 4px 0 var(--ak);padding-left:12px}.abgelehnt{box-shadow:inset 4px 0 var(--rot);padding-left:12px}
+.st{display:flex;gap:0}.st button{flex:1;border-radius:0;padding:7px 4px;font-size:14px;margin-left:-1px}.st button:first-child{border-radius:6px 0 0 6px}.st button:last-child{border-radius:0 6px 6px 0}
+.st [aria-pressed=true]{background:#e6eae8;font-weight:600}.st .g[aria-pressed=true]{background:var(--ak);color:#fff}.st .f[aria-pressed=true]{background:var(--rot);color:#fff}
+.fuss{grid-column:1/-1;display:flex;gap:14px;font-size:14px;color:var(--ma);flex-wrap:wrap;align-items:center}.fuss button{padding:3px 9px;font-size:14px}.fuss a{color:var(--ak)}
+.hin{background:var(--warn);color:var(--wt);padding:7px 11px;border-radius:6px;grid-column:1/-1;font-size:15px}
+.leiste{position:fixed;bottom:0;right:0;left:320px;background:var(--fl);border-top:1px solid var(--li);padding:12px 24px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+#meld{flex:1 1 240px;margin:0}#meld.fehler{color:var(--rot);font-weight:600}#meld.gut{color:var(--ak)}
+#dia{overflow:auto;text-align:center}#dia svg{display:inline-block;max-width:none}#dia .k{cursor:pointer}.jahr{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px}.jahr input{width:90px}
+.leer{padding:60px 30px;color:var(--ma);max-width:560px}
+.sp{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:6px;margin-top:10px}.sp button{text-align:left;overflow-wrap:anywhere}.neu label{display:block;margin-bottom:12px;color:var(--ma)}.neu label span{display:block}
+@media(max-width:820px){main{grid-template-columns:1fr;height:auto}aside{height:44vh}.leiste{left:0}.z{grid-template-columns:1fr 1fr}.z .q,.z .st{grid-column:1/-1}#form{padding:16px 12px 130px}}
+</style></head><body><main>
+<aside><header><h1>Ariadne Datenbank</h1><input id="s" placeholder="Ort suchen" aria-label="Ort suchen" autocomplete="off">
+<select id="nur" aria-label="Auswahl"><option value="">Alle Orte</option><option value="offen">Anfang noch offen</option><option value="ungeprueft">Noch nicht ganz geprüft</option><option value="eigen">Von mir bearbeitet</option></select><select id="spr" aria-label="Namen anzeigen auf"></select><button id="neu" style="margin-top:8px;width:100%">Neuen Ort anlegen</button><small id="zahl" style="margin-top:8px"></small></header><ul id="liste"></ul></aside>
+<div id="rechts"><div id="leer" class="leer"><h2>So geht es</h2><p>Links einen Ort anklicken, rechts ändern, unten speichern. Jahre schreibst du als 1918, 10.1918 oder 28.10.1918.</p><p>„Geprüft“ und „Falsch“ bleiben erhalten, auch wenn neue Daten aus Wikidata kommen.</p><p>Gespeichert wird nur auf diesem Rechner. Ins Internet kommt nichts.</p></div>
+<div id="form" hidden></div></div></main>
+<div class="leiste" id="leiste" hidden><p id="meld" role="status"></p><button id="alles">Alles als geprüft</button><button id="zurueck">Letztes Speichern rückgängig</button><button id="verwerfen">Verwerfen</button><button id="speichern" class="h">Speichern</button></div>
+<script>
+const $=i=>document.getElementById(i),G="geprüft",U="ungeprüft",F="abgelehnt",WD="https://www.wikidata.org/wiki/";
+const el=(t,a={},...k)=>{const e=document.createElement(t);for(const[n,v]of Object.entries(a))n=="class"?e.className=v:n.startsWith("on")?e[n]=v:n in e&&n!="list"?e[n]=v:e.setAttribute(n,v);e.append(...k.filter(x=>x!=null));return e};
+const zeige=d=>d?d.split("-").reverse().map(x=>String(+x)).join("."):"";
+let D=null,O=null,TEILE={},SPR=[],kette={},namen={},geaendert=false,jahr="";
+const spr=new Intl.DisplayNames(["de"],{type:"language"}),sprname=c=>{try{return spr.of(c)}catch{return c}};
+const S=()=>"&s="+encodeURIComponent($("spr").value||"de");
+async function api(p,d){let r;try{r=await fetch("/api/"+p,d?{method:"POST",headers:{"X-Ariadne":"1"},body:JSON.stringify(d)}:{})}catch{throw Error("Das Programm antwortet nicht. Ist das schwarze Fenster noch offen?")}const j=await r.json();if(!r.ok)throw Error(j.fehler);return j}
+function meld(t,art=""){$("meld").textContent=t||"";$("meld").className=art}
+let nr=0;async function liste(){const n=++nr,d=await api("suche?q="+encodeURIComponent($("s").value)+"&nur="+$("nur").value+S());if(n!=nr)return;TEILE=d.teile;if(!SPR.length){SPR=d.sprachen;const g=localStorage.getItem("sprache")||"de";$("spr").append(...SPR.map(c=>[sprname(c),c]).sort((x,y)=>x[0].localeCompare(y[0],"de")).map(([t,c])=>el("option",{value:c,selected:c==g},"Namen anzeigen auf: "+t)));if(g!="de")return liste()}
+ $("zahl").textContent=d.anzahl+" von "+d.gesamt+" Orten"+(d.anzahl>d.orte.length?", gezeigt "+d.orte.length:"")+(d.offen?" · bei "+d.offen+" fehlt der Anfang":"");
+ $("liste").replaceChildren(...d.orte.map(o=>el("li",{},el("button",{class:D&&D.ort.id==o.id?"an":"",onclick:()=>oeffne(o.id)},el("span",{class:o.offen?"offen":""},o.name),el("small",{},[o.art,o.oben,(o.von||o.bis)&&zeitraum(o)].filter(Boolean).join(" · "))))))}
+const zeitraum=x=>x.von&&x.bis?zeige(x.von)+" bis "+zeige(x.bis):x.von?"seit "+zeige(x.von):x.bis?"bis "+zeige(x.bis):"";
+const verlassen=()=>!geaendert||confirm("Deine Änderungen an „"+D.name+"“ sind noch nicht gespeichert. Trotzdem weiter?");
+async function oeffne(id){if(!verlassen())return;try{const d=await api("ort?id="+encodeURIComponent(id)+S());kette=await api("kette?id="+encodeURIComponent(id)+S());setze(d);meld("");history.replaceState(null,"","#"+id);$("rechts").scrollTop=0}catch(e){meld(e.message,"fehler");$("leiste").hidden=false}}
+function setze(d){D=d;O=structuredClone(d.ort);Object.assign(namen,d.oben);for(const f of["namen","oberorte"])(O[f]||=[]).forEach((x,i)=>x.nr=i);for(const f of["namen","oberorte"])O[f].forEach(datum);if(O.besteht)datum(O.besteht);geaendert=false;malen();liste()}
+function datum(x){x.von=zeige(x.von);x.bis=zeige(x.bis)}
+function anders(x){geaendert=true;if(x&&x.status==U)x.status=G;knoepfe();diagramm()}
+function knoepfe(){$("speichern").disabled=$("verwerfen").disabled=!geaendert;$("zurueck").hidden=!D.zurueck||geaendert}
+function feld(t,x,f,mehr={}){const i=el("input",{value:x[f]??"",autocomplete:"off",...mehr});i.oninput=()=>{x[f]=i.value;const war=x.status;anders(x);if(war!=x.status)i.closest(".zeile").neu()};return el("label",{class:mehr.k||""},el("span",{},t),i)}
+function fuss(x,weg){const l=/^https?:/.test(x.quelle||"");return el("div",{class:"fuss"},l?el("a",{href:x.quelle,target:"_blank",rel:"noopener noreferrer"},"Quelle öffnen"):null,x.geprueft_am?el("span",{},"Geprüft am "+zeige(x.geprueft_am)):null,...weg)}
+function zeile(art,x,liste){const z=el("div",{class:"zeile z"});z.neu=()=>{z.className="zeile z "+x.status;z.querySelectorAll(".st button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.s==x.status))};
+ const st=el("div",{class:"st",role:"group","aria-label":"Status"},...[[U,"Ungeprüft",""],[G,"Geprüft","g"],[F,"Falsch","f"]].map(([s,t,c])=>el("button",{class:c,"data-s":s,onclick:()=>{x.status=s;geaendert=true;z.neu();knoepfe();diagramm()}},t)));
+ let k=[];
+ if(art=="namen"){const s=el("select",{},...[...new Set(["de",...SPR,x.sprache])].map(c=>el("option",{value:c,selected:c==x.sprache},sprname(c))));s.onchange=()=>{x.sprache=s.value;anders(x);z.neu()};k=[feld("Name",x,"name"),el("label",{},el("span",{},"Sprache"),s)]}
+ if(art=="oberorte"){const i=el("input",{value:namen[x.id]||"",placeholder:"Namen eintippen",list:"orte",autocomplete:"off"}),dl=el("datalist",{id:"orte"+Math.random()});i.setAttribute("list",dl.id);let t;
+  i.oninput=()=>{const m=i.value.match(/\((ARI\d{7})\)$/);if(m){x.id=m[1];namen[x.id]=i.value.replace(/ · .*| \(ARI.*$/g,"");i.value=namen[x.id];anders(x);z.neu();api("kette?id="+x.id+S()).then(n=>{kette={...n,...kette};diagramm()});return}
+   x.id="";geaendert=true;knoepfe();clearTimeout(t);t=setTimeout(async()=>{const d=await api("suche?n=20&q="+encodeURIComponent(i.value));dl.replaceChildren(...d.orte.filter(o=>o.id!=O.id).map(o=>el("option",{value:o.name+" · "+[o.art,zeitraum(o)].filter(Boolean).join(" ")+" ("+o.id+")"})))},200)};
+  const l=el("label",{},el("span",{},"Gehört zu"),i,dl);l.style.gridColumn="1/3";k=[l]}
+ if(art=="art"){const l=feld("Art",x,"wert",{});l.style.gridColumn="1/-1";k=[l]}
+ if(art=="lage")k=[feld("Breite",x,"breite",{inputMode:"decimal"}),feld("Länge",x,"laenge",{inputMode:"decimal"})];
+ if(art=="besteht"){const v=feld("Besteht seit",x,"von",{placeholder:"z. B. 1918"}),b=feld("Bestand bis",x,"bis",{placeholder:"leer = heute"});k=[v,b]}
+ if(art=="namen"||art=="oberorte")k.push(feld("Von",x,"von"),feld("Bis",x,"bis"));
+ if(art=="lage"||art=="besteht")k.push(el("span"),el("span"));
+ const q=el("input",{value:x.quelle||"",class:"quelle",placeholder:"Link, Buch mit Seite, Urkunde …",autocomplete:"off"});q.oninput=()=>{x.quelle=q.value;geaendert=true;knoepfe()};
+ z.append(...k,el("label",{class:"q"},el("span",{},"Woher weißt du das? (wird mit veröffentlicht)"),q),st);
+ if(x.hinweis)z.append(el("div",{class:"hin"},x.hinweis.replace(/\b\d{4}(-\d\d){0,2}\b/g,zeige)));
+ const weg=[];if(liste){const i=liste.indexOf(x);if(art=="namen"&&i>0)weg.push(el("button",{onclick:()=>{liste.splice(i,1);liste.unshift(x);geaendert=true;malen()}},"Zum Hauptnamen machen"));if(art=="namen"&&i==0)weg.push(el("b",{},"Hauptname"));if(x.nr==null||!(D.ort[art][x.nr].quelle||"").startsWith(WD))weg.push(el("button",{onclick:()=>{liste.splice(liste.indexOf(x),1);geaendert=true;malen()}},"Entfernen"))}
+ const f=fuss(x,weg);if(f.childElementCount)z.append(f);z.neu();return z}
+function malen(){$("leer").hidden=true;$("form").hidden=$("leiste").hidden=false;const bereich=(t,...k)=>el("section",{},el("h2",{},t),...k);
+ const dazu=(art,t,x)=>el("button",{onclick:()=>{O[art].push(x);geaendert=true;malen()}},t),oben=$("rechts").scrollTop;
+ const j=el("input",{value:jahr,placeholder:"Jahr",inputMode:"numeric","aria-label":"Jahr"});j.oninput=()=>{jahr=j.value;diagramm()};
+ const b=O.besteht?zeile("besteht",O.besteht):el("button",{onclick:()=>{O.besteht={von:"",bis:"",quelle:"",status:G};geaendert=true;malen()}},"Zeitraum eintragen");
+ $("form").replaceChildren(el("div",{class:"kopf"},el("h2",{},D.name),el("small",{},[O.id,O.wikidata&&"Wikidata "+O.wikidata,O.gov&&"GOV "+O.gov.join(", ")].filter(Boolean).join(" · "))),
+  bereich("Flussdiagramm",el("div",{class:"jahr"},el("span",{},"Wozu gehörte der Ort im Jahr"),j,el("b",{id:"antwort"})),el("div",{id:"dia"}),el("small",{},"Grün: geprüft. Gestrichelt: ungeprüft. Klick auf einen Kasten öffnet diesen Ort.")),
+  bereich("Seit wann gibt es den Ort?",b),
+  bereich("Gehört zu",...O.oberorte.map(x=>zeile("oberorte",x,O.oberorte)),dazu("oberorte","Oberort hinzufügen",{id:"",von:"",bis:"",quelle:"",status:G})),
+  bereich("Namen",...O.namen.map(x=>zeile("namen",x,O.namen)),dazu("namen","Namen hinzufügen",{name:"",sprache:"de",von:"",bis:"",quelle:"",status:G})),
+  bereich("Art",O.art?zeile("art",O.art):null),O.lage?bereich("Lage",zeile("lage",O.lage)):bereich("Lage",el("button",{onclick:()=>{O.lage={breite:"",laenge:"",quelle:"",status:G};geaendert=true;malen()}},"Lage eintragen")));
+ const sp=Object.entries(D.sprachen||{}).map(([c,n])=>[sprname(c),n,c]).sort((x,y)=>x[0].localeCompare(y[0],"de"));
+ if(sp.length)$("form").append(bereich("In anderen Sprachen",el("small",{},"Aus Wikidata, "+sp.length+" Sprachen. Stimmt ein Name nicht, klick ihn an und trag den richtigen ein."),el("div",{class:"sp"},...sp.map(([t,n,c])=>el("button",{onclick:()=>{O.namen.push({name:n,sprache:c,von:"",bis:"",quelle:"",status:G});geaendert=true;malen();const z=[...document.querySelectorAll(".zeile.z")].find(z=>z.querySelector("select")&&z===[...document.querySelectorAll("select")].filter(s=>s.closest(".zeile")).pop().closest(".zeile"));z?.scrollIntoView({block:"center"});z?.querySelector("input").select()}},el("small",{},t),n)))));
+ if(D.loeschbar)$("form").append(el("button",{onclick:async()=>{if(!confirm("„"+D.name+"“ wirklich löschen?"))return;try{await api("loeschen",{id:O.id});geaendert=false;D=null;$("form").hidden=$("leiste").hidden=true;$("leer").hidden=false;history.replaceState(null,"","#");liste()}catch(e){meld(e.message,"fehler")}}},"Diesen selbst angelegten Ort löschen"));
+ knoepfe();diagramm();$("rechts").scrollTop=oben}
+function neuerOrt(){if(!verlassen())return;D=O=null;geaendert=false;$("leer").hidden=$("leiste").hidden=true;$("form").hidden=false;const x={sprache:"de",teil:""},f=(t,n,m={})=>{const i=el("input",{autocomplete:"off",...m});i.oninput=()=>x[n]=i.value;return el("label",{},el("span",{},t),i)},w=el("select",{},el("option",{value:""},"Bitte wählen"),...Object.entries(TEILE).map(([d,t])=>el("option",{value:d},t)));w.onchange=()=>x.teil=w.value;
+ const m=el("p",{role:"status",style:"color:var(--rot);font-weight:600"}),h=el("input",{type:"checkbox",style:"width:auto;margin-right:8px"});h.onchange=()=>x.trotzdem=h.checked;
+ $("form").replaceChildren(el("div",{class:"kopf"},el("h2",{},"Neuen Ort anlegen")),el("section",{class:"neu"},f("Name (deutsch)","name"),f("Art","art",{placeholder:"z. B. Herrschaft, Grafschaft, Amt"}),el("label",{},el("span",{},"Gehört in den Teil"),w),f("Woher weißt du das? (wird mit veröffentlicht)","quelle",{placeholder:"Link, Buch mit Seite, Urkunde …"}),el("label",{},h,"Trotzdem anlegen, auch wenn es den Namen schon gibt"),m,el("button",{class:"h",onclick:async()=>{try{const d=await api("neu",x);history.replaceState(null,"","#"+d.ort.id);kette=await api("kette?id="+d.ort.id+S());setze(d);liste();meld("Angelegt. Jetzt Jahre und „Gehört zu“ ergänzen.","gut")}catch(e){m.textContent=e.message}}},"Anlegen")))}
+$("neu").onclick=neuerOrt;$("spr").onchange=async()=>{localStorage.setItem("sprache",$("spr").value);if(D&&!geaendert)await oeffne(O.id);else liste()};
+/* ---- Flussdiagramm: links der Ort, nach rechts die Oberorte, Jahre auf den Linien */
+const iso=t=>{t=String(t||"").trim();if(/^\d{4}(-|$)/.test(t))return t;const m=t.match(/^(?:(?:(\d+)\.\s*)?(\d+)\.\s*)?(\d{1,4})$/);return m?[m[3].padStart(4,"0"),m[2]&&m[2].padStart(2,"0"),m[1]&&m[1].padStart(2,"0")].filter(Boolean).join("-"):""};
+function diagramm(){const box=$("dia");if(!box)return;const k={...kette,[O.id]:{name:D.name,art:O.art?.wert||"",von:iso(O.besteht?.von),bis:iso(O.besteht?.bis),oben:O.oberorte.filter(x=>x.id&&x.status!=F).map(x=>({id:x.id,von:iso(x.von),bis:iso(x.bis),status:x.status}))}};
+ const y=/^\d{1,4}$/.test(jahr.trim())?jahr.trim().padStart(4,"0"):null,gilt=x=>y&&(!x.von||x.von.slice(0,4)<=y)&&(!x.bis||x.bis.slice(0,4)>=y);
+ const st={},tief=(i,t,weg)=>{if(!k[i]||weg.includes(i))return;if((st[i]??-1)<t){st[i]=t;for(const x of k[i].oben)tief(x.id,t+1,[...weg,i])}};tief(O.id,0,[]);
+ const sp=[];for(const i in st)(sp[st[i]]||=[]).push(i);
+ const m=document.createElement("canvas").getContext("2d");m.font='600 15px "Segoe UI",sans-serif';const b=i=>Math.max(110,m.measureText(k[i].name).width+28),H=50,A=22,P={};
+ const kanten={};for(const i in st)for(const x of k[i].oben)if(st[x.id]>st[i])(kanten[i+">"+x.id]||=[]).push(x);
+ const txt=x=>zeitraum(x)||"ohne Jahre",bl=l=>{m.font='13px "Segoe UI",sans-serif';const r=Math.max(...l.map(x=>m.measureText(txt(x)).width))+18;m.font='600 15px "Segoe UI",sans-serif';return r};
+ const sy=l=>l.reduce((s,i)=>s+H+A,-A);let x=8;const hoch=Math.max(...sp.map(sy),...sp.slice(0,-1).map(l=>l.reduce((s,i)=>s+k[i].oben.length*30,0)));
+ sp.forEach((l,n)=>{const w=Math.max(...l.map(b));if(n){const vor=i=>{const v=Object.keys(kanten).filter(e=>e.endsWith(">"+i)).map(e=>P[e.split(">")[0]]?.y??0);return v.reduce((a,c)=>a+c,0)/(v.length||1)};l.sort((p,q)=>vor(p)-vor(q))}let o=8+(hoch-sy(l))/2;for(const i of l){P[i]={x,y:o,w};o+=H+A}
+  const e=Object.entries(kanten).filter(([s])=>l.includes(s.split(">")[0])).map(([,v])=>bl(v));x+=w+(e.length?Math.max(...e)+70:8)});
+ const S="http://www.w3.org/2000/svg",se=(t,a,c)=>{const e=document.createElementNS(S,t);for(const n in a)e.setAttribute(n,a[n]);if(c!=null)e.textContent=c;return e},svg=se("svg",{width:x,height:hoch+16,role:"img","aria-label":"Flussdiagramm: "+D.name+" und die Oberorte"});
+ const ks=[],ps=[];for(const[s,v]of Object.entries(kanten)){const[a,c]=s.split(">"),p=P[a],q=P[c],x1=p.x+p.w,y1=p.y+H/2,x2=q.x-7,y2=q.y+H/2,g=v.every(z=>z.status==G),d=v.some(gilt),mx=(x1+x2)/2,my=(y1+y2)/2,f=g?"#22804f":"#7c8a85";
+  ks.push(se("path",{d:`M${x1} ${y1}C${mx} ${y1} ${mx} ${y2} ${x2} ${y2}`,fill:"none",stroke:f,"stroke-width":d?4:1.6,"stroke-dasharray":g||d?"none":"6 4"}),se("path",{d:`M${x2} ${y2-5}l7 5l-7 5z`,fill:f}));
+  const w=bl(v),h=v.length*18+6,r=se("g",{});r.append(se("rect",{x:mx-w/2,y:my-h/2,width:w,height:h,rx:5,fill:d?"#e0eee8":"#fff",stroke:f}));v.forEach((z,i)=>r.append(se("text",{x:mx,y:my-h/2+17+i*18,"text-anchor":"middle","font-size":13,fill:"#1c2623"},txt(z))));ps.push(r)}
+ svg.append(...ks,...ps);for(const i in P){const p=P[i],ich=i==O.id,g=se("g",{class:"k",tabindex:0,role:"button","aria-label":k[i].name});g.append(se("title",{},k[i].name+(zeitraum(k[i])?", "+zeitraum(k[i]):"")),se("rect",{x:p.x,y:p.y,width:p.w,height:H,rx:7,fill:ich?"#cfe0f5":"#f1f3f2",stroke:ich?"#2c62ad":"#77857f","stroke-width":ich?2:1.2}),se("text",{x:p.x+13,y:p.y+22,"font-size":15,"font-weight":600,fill:"#1c2623"},k[i].name),se("text",{x:p.x+13,y:p.y+40,"font-size":13,fill:"#5a6863"},k[i].art));if(!ich){g.onclick=()=>oeffne(i);g.onkeydown=e=>{if(e.key=="Enter")oeffne(i)}}svg.append(g)}
+ box.replaceChildren(svg);const t=k[O.id];$("antwort").textContent=!y?"":(t.von&&t.von.slice(0,4)>y||t.bis&&t.bis.slice(0,4)<y)?"Da gab es „"+D.name+"“ laut Datenbank nicht.":t.oben.filter(gilt).map(z=>k[z.id]?.name||namen[z.id]).join(", ")||"Dafür ist nichts eingetragen."}
+/* ---- Knöpfe */
+$("speichern").onclick=async()=>{const n=document.activeElement;$("speichern").disabled=true;try{const d=await api("ort",{id:O.id,stand:D.stand,ort:O});kette=await api("kette?id="+O.id+S());setze(d);meld(d.geaendert?"Gespeichert. "+(d.warnungen||[]).map(w=>"Bitte prüfen: "+w).join(" "):"Es gab nichts zu ändern.","gut")}catch(e){meld(e.message,"fehler");knoepfe()}};
+$("verwerfen").onclick=()=>{setze(D);meld("Änderungen verworfen.")};
+$("zurueck").onclick=async()=>{try{const d=await api("zurueck",{id:O.id});kette=await api("kette?id="+O.id+S());setze(d);meld("Rückgängig gemacht.","gut")}catch(e){meld(e.message,"fehler")}};
+$("alles").onclick=()=>{for(const x of[O.art,O.besteht,O.lage,...O.namen,...O.oberorte])if(x&&x.status==U){x.status=G;geaendert=true}malen();meld("Alles Ungeprüfte ist jetzt „geprüft“. Noch nicht gespeichert.")};
+let w;$("s").oninput=()=>{clearTimeout(w);w=setTimeout(()=>liste().catch(e=>alert(e.message)),150)};$("nur").onchange=()=>liste();
+addEventListener("hashchange",()=>{const i=location.hash.slice(1);if(/^ARI\d{7}$/.test(i)&&i!=O?.id)oeffne(i)});addEventListener("beforeunload",e=>{if(geaendert)e.preventDefault()});addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key=="s"){e.preventDefault();if(D&&geaendert)$("speichern").click()}});
+liste().then(()=>{if(/^#ARI\d{7}$/.test(location.hash))oeffne(location.hash.slice(1))}).catch(e=>{$("zahl").textContent=e.message});
+</script></body></html>
