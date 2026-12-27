@@ -1,5 +1,5 @@
 """Gemeinsames für die Skripte der Ariadne Datenbank: Abfragen, Zusammenführen, Prüfen, Schreiben."""
-import datetime, hashlib, json, pathlib, re, time, urllib.error, urllib.parse, urllib.request
+import collections, datetime, hashlib, json, pathlib, re, time, urllib.error, urllib.parse, urllib.request
 
 WURZEL = pathlib.Path(__file__).resolve().parent.parent
 ZWISCHEN = WURZEL / "werkzeuge" / "_zwischen"
@@ -7,6 +7,7 @@ KENNUNG = "AriadneDatenbank/0.1 (private genealogy; python-urllib)"
 PAUSE = 1.0  # Sekunden zwischen zwei Anfragen
 GEPRUEFT, UNGEPRUEFT, ABGELEHNT = "geprüft", "ungeprüft", "abgelehnt"
 WD = "https://www.wikidata.org/wiki/"
+WP = "https://de.wikipedia.org/w/index.php"
 MERKMALE = {"P31", "P17", "P30", "P131", "P361", "P571", "P576", "P625", "P1365", "P1366", "P1448", "P1705", "P2503"}
 # Höchstens 50, mehr erlaubt Wikidata je Anfrage nicht. „mul“ heißt: gilt in allen Sprachen mit lateinischer Schrift
 SPRACHEN = """de en fr es pt pt-br it nl ca ga da sv nb fi et lv lt is lb pl cs sk hu sl hr sr bs mk bg ro sq el tr
@@ -45,6 +46,44 @@ def hole(adresse, frisch=False, merken=True):
             raise RuntimeError("Wikidata bittet um eine lange Pause (%d s). Später neu starten." % warte)
         time.sleep(warte)
     raise RuntimeError("Wikidata antwortet nicht: " + adresse[:120])
+
+
+def suche_klasse(klasse, frisch=False):
+    """Kennungen aller Einträge einer Art; viel schneller als SPARQL."""
+    liste, ab = [], 0
+    while ab is not None:
+        d = hole("https://www.wikidata.org/w/api.php?" + urllib.parse.urlencode({
+            "action": "query", "list": "search", "srsearch": "haswbstatement:P31=" + klasse, "srlimit": 500, "sroffset": ab,
+            "srnamespace": 0, "format": "json", "maxlag": 5}), frisch)
+        liste += [x["title"] for x in d["query"]["search"]]
+        ab = d.get("continue", {}).get("sroffset")
+    return liste
+
+
+def kategorie(name, sprache="de", frisch=False):
+    """Titel aller Artikel einer Wikipedia-Kategorie (höchstens 500)."""
+    d = hole("https://%s.wikipedia.org/w/api.php?" % sprache + urllib.parse.urlencode({
+        "action": "query", "list": "categorymembers", "cmtitle": "Kategorie:" + name, "cmnamespace": 0, "cmlimit": 500, "format": "json", "maxlag": 5}), frisch)
+    return [x["title"] for x in d["query"]["categorymembers"]]
+
+
+def wikipedia(titel, sprache="de", frisch=False):
+    """{Titel: {"q": Wikidata, "quelle": Link auf genau diese Fassung, "text": Wikitext}}, Weiterleitungen aufgelöst."""
+    r, titel = {}, sorted(set(titel))
+    for i in range(0, len(titel), 40):
+        d = hole("https://%s.wikipedia.org/w/api.php?" % sprache + urllib.parse.urlencode({
+            "action": "query", "prop": "revisions|pageprops", "rvprop": "content|ids", "rvslots": "main", "ppprop": "wikibase_item",
+            "redirects": 1, "titles": "|".join(titel[i:i + 40]), "format": "json", "formatversion": 2, "maxlag": 5}), frisch)["query"]
+        von = {}
+        for x in d.get("normalized", []) + d.get("redirects", []):
+            von.setdefault(x["to"], []).append(x["from"])
+        for s in d["pages"]:
+            if "revisions" in s:
+                x = {"q": s.get("pageprops", {}).get("wikibase_item"), "quelle": WP + "?oldid=%d" % s["revisions"][0]["revid"],
+                     "text": s["revisions"][0]["slots"]["main"]["content"]}
+                for name in [s["title"]] + von.get(s["title"], []):
+                    r[name] = x
+    return r
 
 
 def frage(sparql, frisch=False):
@@ -170,8 +209,13 @@ def namen(q, eintrag, sprachen=("de", "cs", "en")):
 
 
 # ---- Zusammenführen: Geprüftes, Abgelehntes und Eigenes bleibt
+def automatisch(quelle):
+    """Hat ein Skript die Angabe geholt? Skripte nennen Wikidata oder eine feste Fassung (oldid) der Wikipedia."""
+    return (quelle or "").startswith((WD, WP + "?oldid="))
+
+
 def geschuetzt(angabe):
-    return bool(angabe) and (angabe.get("status") != UNGEPRUEFT or not angabe.get("quelle", "").startswith(WD))
+    return bool(angabe) and (angabe.get("status") != UNGEPRUEFT or not automatisch(angabe.get("quelle")))
 
 
 def _ueberlappt(eins, zwei):
@@ -220,8 +264,8 @@ def verbinde(alt, neu, melden=lambda text: None):
             r[feld] = folge + dazu
         else:
             r.pop(feld, None)
-    return {k: r[k] for k in ("id", "wikidata", "gov", "art", "namen", "oberorte", "besteht", "lage") if k in r} | \
-        {k: v for k, v in r.items() if k not in ("id", "wikidata", "gov", "art", "namen", "oberorte", "besteht", "lage")}
+    return {k: r[k] for k in ("id", "wikidata", "schluessel", "gov", "art", "namen", "oberorte", "besteht", "lage") if k in r} | \
+        {k: v for k, v in r.items() if k not in ("id", "wikidata", "schluessel", "gov", "art", "namen", "oberorte", "besteht", "lage")}
 
 
 # ---- Dateien
@@ -280,21 +324,27 @@ def uebernimm(teil, titel, neu, eintraege_q, wurzel=WURZEL, melden=print):
     index = uebersicht(wurzel)
     andere = [o for t in index["teile"] if t["datei"] != "daten/%s.json" % teil for o in lies(wurzel / t["datei"])["orte"]]
     alt = (lies(wurzel / "daten" / (teil + ".json")) or {"orte": []})["orte"]
-    kennung = {o["wikidata"]: o["id"] for o in andere + alt if o.get("wikidata")}
+    kennung = {o[f]: o["id"] for f in ("wikidata", "schluessel") for o in andere + alt if o.get(f)}
     ergebnis = {o["id"]: o for o in alt}
-    for o in neu:
-        if o["wikidata"] not in kennung:
-            kennung[o["wikidata"]] = "ARI%07d" % index["naechste"]
+    fremd = {o["id"] for o in andere}
+    for o in neu:  # schluessel: Name in einer Wikipedia-Liste, falls Wikidata den Ort (noch) nicht kennt
+        k = next((kennung[o[f]] for f in ("wikidata", "schluessel") if o.get(f) in kennung), None)
+        if k in fremd:
+            raise SystemExit("%s steht schon in einer anderen Datei: %s" % (o["namen"][0]["name"], k))
+        if not k:
+            k = "ARI%07d" % index["naechste"]
             index["naechste"] += 1
+        kennung.update({o[f]: k for f in ("wikidata", "schluessel") if o.get(f)})
     for o in neu:
         for ref in o.get("oberorte", []):
             ref["id"] = kennung[ref["id"]]
-        k = kennung[o["wikidata"]]
-        ergebnis[k] = verbinde(ergebnis.get(k, {"id": k, "wikidata": o["wikidata"]}), o, melden)
-    da = {o["wikidata"] for o in neu}
+        fest = {f: o[f] for f in ("wikidata", "schluessel") if o.get(f)}
+        k = kennung[next(iter(fest.values()))]
+        ergebnis[k] = verbinde({**ergebnis.get(k, {"id": k}), **fest}, o, melden)
+    da = {kennung[o.get("wikidata") or o["schluessel"]] for o in neu}
     for o in alt:
-        if o.get("wikidata") and o["wikidata"] not in da:
-            melden("%s (%s): nicht mehr in der Abfrage, bleibt erhalten" % (o["id"], o["wikidata"]))
+        if o["id"] not in da and (o.get("wikidata") or o.get("schluessel")):
+            melden("%s (%s): nicht mehr in der Abfrage, bleibt erhalten" % (o["id"], o.get("wikidata") or o["schluessel"]))
     orte = sorted(ergebnis.values(), key=lambda o: o["id"])
     fehler = pruefe(andere + orte)
     if fehler:
@@ -314,8 +364,9 @@ def pruefe(orte):
         nach[o["id"]] = o
         if not o.get("namen"):
             fehler.append(o["id"] + ": kein Name")
-    q = [o["wikidata"] for o in orte if o.get("wikidata")]
-    fehler += ["Wikidata-Kennung doppelt: " + x for x in set(q) if q.count(x) > 1]
+    for f in ("wikidata", "schluessel"):
+        q = collections.Counter(o[f] for o in orte if o.get(f))
+        fehler += ["%s doppelt: %s" % (f, x) for x in q if q[x] > 1]
     for o in orte:
         for a in o.get("namen", []) + o.get("oberorte", []) + [o[f] for f in ("art", "besteht", "lage") if f in o]:
             if a.get("status") not in (GEPRUEFT, UNGEPRUEFT, ABGELEHNT) or not a.get("quelle"):

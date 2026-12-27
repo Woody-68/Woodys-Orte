@@ -40,6 +40,10 @@ def stand(ort):
     return hashlib.sha1(json.dumps(ort, sort_keys=True).encode()).hexdigest()
 
 
+def eigener(o):
+    return "wikidata" not in o and "schluessel" not in o
+
+
 def hauptname(ort):
     return next((n["name"] for n in ort["namen"] if n["status"] != a.ABGELEHNT), ort["namen"][0]["name"])
 
@@ -127,7 +131,7 @@ class Bestand:
             raise Meldung("Diesen Ort gibt es nicht: " + kennung)
         o = alle[kennung]
         return {"ort": o, "stand": stand(o), "name": self.name(o, sprache), "zurueck": len(self.frueher.get(kennung, [])),
-                "sprachen": self.andere().get(kennung, {}), "loeschbar": "wikidata" not in o,
+                "sprachen": self.andere().get(kennung, {}), "loeschbar": eigener(o),
                 "oben": {r["id"]: self.name(alle[r["id"]], sprache) for r in o.get("oberorte", []) if r["id"] in alle}}
 
     def kette(self, kennung, sprache="de"):
@@ -173,7 +177,7 @@ class Bestand:
         anders = not alt or a._inhalt(r) != a._inhalt(alt)
         if not quelle:
             raise Meldung("%s: Bitte angeben, woher du das weißt." % WORT[feld])
-        if anders and quelle.startswith(a.WD) and status != a.ABGELEHNT:
+        if anders and a.automatisch(quelle) and status != a.ABGELEHNT:
             # Ein Jahr, das im Hinweis steht, nennt Wikidata selbst
             genannt = (alt or {}).get("hinweis", "") + " " + " ".join(str(v) for v in a._inhalt(alt).values())
             if not all(str(v) in genannt for v in a._inhalt(r).values()):
@@ -181,7 +185,7 @@ class Bestand:
                               "Bitte angeben, woher du das weißt." % WORT[feld])
         r["quelle"], r["status"] = quelle, status
         if not alt or r != alt:
-            if anders and status == a.UNGEPRUEFT and quelle.startswith(a.WD):
+            if anders and status == a.UNGEPRUEFT and a.automatisch(quelle):
                 raise Meldung("%s: Geändertes braucht „geprüft“, sonst überschreibt es der nächste Abruf." % WORT[feld])
             if status == a.UNGEPRUEFT:
                 r.pop("geprueft_am", None)
@@ -211,7 +215,7 @@ class Bestand:
                         benutzt.add(nr)
                     liste.append(self._angabe(f, x, da))
                 for nr, x in enumerate(vorher):
-                    if nr not in benutzt and x["quelle"].startswith(a.WD):
+                    if nr not in benutzt and a.automatisch(x["quelle"]):
                         raise Meldung("%s: Angaben aus Wikidata bitte als „falsch“ kennzeichnen statt entfernen, sonst kommen sie wieder." % WORT[f])
                 if liste:
                     r[f] = liste
@@ -245,7 +249,7 @@ class Bestand:
         with self.sperre:
             index, teile = self.teile()
             o = self.alle().get(kennung)
-            if not o or "wikidata" in o:
+            if not o or not eigener(o):
                 raise Meldung("Nur selbst angelegte Orte kann man löschen.")
             unten = [hauptname(x) for x in self.alle().values() if any(r["id"] == kennung for r in x.get("oberorte", []))]
             if unten:

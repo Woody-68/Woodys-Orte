@@ -21,9 +21,9 @@ def zeile(o):
     weitere = ", ".join(dict.fromkeys(n["name"] for n in o["namen"][1:] if n["name"] != o["namen"][0]["name"]))
     seit = tag(b.get("von")) or ("offen" if art == "offen" else "")
     return ('<tr class="%s"><td><b>%s</b><small>%s</small></td><td>%s</td><td>%s</td><td>%s</td><td>%s</td>'
-            '<td><a href="%s" target="_blank" rel="noopener">Wikidata</a></td></tr>') % (
+            '<td><a href="%s" target="_blank" rel="noopener">%s</a></td></tr>') % (
         art, E(name[o["id"]]), E(weitere), E(o["art"]["wert"]), E(", ".join(dict.fromkeys(name[r["id"]] + (" (%s–%s)" % (r.get("von", "")[:4], r.get("bis", "")[:4]) if "von" in r or "bis" in r else "") for r in o.get("oberorte", [])))),
-        seit + (" bis " + tag(b["bis"]) if b.get("bis") else ""), E(hinweis), a.WD + o["wikidata"] if "wikidata" in o else "")
+        seit + (" bis " + tag(b["bis"]) if b.get("bis") else ""), E(hinweis), a.WD + o["wikidata"] if "wikidata" in o else E(o["namen"][0]["quelle"]), "Wikidata" if "wikidata" in o else "Quelle")
 
 
 def rang(o):
@@ -38,7 +38,7 @@ main{max-width:1150px;margin:auto;padding:20px}h1{font-size:23px;margin:0 0 4px}
 input,button{font:inherit;padding:8px 12px;border:1px solid #b9c4bf;border-radius:6px;background:#fff;color:inherit}input{flex:1 1 200px}button{cursor:pointer}button[aria-pressed=true]{background:#24594c;color:#fff}
 .t{overflow-x:auto}table{border-collapse:collapse;width:100%%;background:#fff}td,th{padding:8px 10px;border-bottom:1px solid #dde3e0;text-align:left;vertical-align:top}td:nth-child(4){white-space:nowrap}small{display:block;color:#5c6964;font-size:14px;max-width:420px}
 .offen td:nth-child(4){background:#fbe1cf}.hinweis td:nth-child(4){background:#fbf2cf}a{color:#24594c}</style></head><body><main>
-<h1>Ariadne Datenbank: %s</h1><p>%d Orte aus Wikidata. Orange: Anfang offen (%d). Gelb: Hinweis vorhanden (%d).</p>
+<h1>Ariadne Datenbank: %s</h1><p>%d Orte. Orange: Anfang offen (%d). Gelb: Hinweis vorhanden (%d).</p>
 <div class="kopf"><input id="s" placeholder="Name suchen" aria-label="Name suchen"><button data-w="">Alle</button><button data-w="offen">Anfang offen</button><button data-w="hinweis">Mit Hinweis</button></div>
 <div class="t"><table><thead><tr><th>Name und weitere Namen</th><th>Art</th><th>Gehört zu</th><th>Besteht seit</th><th>Hinweis</th><th>Quelle</th></tr></thead><tbody>%s</tbody></table></div></main>
 <script>let w="";const s=document.getElementById("s"),k=[...document.querySelectorAll("button")],z=[...document.querySelectorAll("tbody tr")];

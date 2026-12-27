@@ -9,11 +9,12 @@ wechselnder Zugehörigkeit und Namen in bis zu 50 Sprachen. Gedacht für Gramps,
 |---|---|
 | Erde, Kontinente, heutige Staaten | 205 |
 | Historische Staaten und Gebiete | 3487 |
+| Tschechien: Länder, Kreise, Bezirke | 701 |
 
-Die Angaben stammen aus Wikidata und sind **noch ungeprüft**. Jede Angabe nennt ihre Quelle und ihren Stand
+Die Angaben stammen aus Wikidata und Listen der deutschen Wikipedia und sind **noch ungeprüft**. Jede Angabe nennt ihre Quelle und ihren Stand
 (`geprüft`, `ungeprüft`, `abgelehnt`). Fehlende Jahre sind offen gelassen, nicht geraten.
 
 - [Datenformat](FORMAT.md)
 - [Lizenz und Quellen](LIZENZ.md): CC BY-SA 4.0
 
-Provinzen, Bezirke, Kreise, Gemeinden und Dörfer sollen folgen.
+Weitere Länder, danach Gemeinden und Dörfer sollen folgen.

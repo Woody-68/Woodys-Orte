@@ -39,6 +39,7 @@ section{background:var(--fl);border:1px solid var(--li);border-radius:8px;paddin
 <div class="leiste" id="leiste" hidden><p id="meld" role="status"></p><button id="alles">Alles als geprüft</button><button id="zurueck">Letztes Speichern rückgängig</button><button id="verwerfen">Verwerfen</button><button id="speichern" class="h">Speichern</button></div>
 <script>
 const $=i=>document.getElementById(i),G="geprüft",U="ungeprüft",F="abgelehnt",WD="https://www.wikidata.org/wiki/";
+const auto=q=>(q||"").startsWith(WD)||(q||"").startsWith("https://de.wikipedia.org/w/index.php?oldid=");
 const el=(t,a={},...k)=>{const e=document.createElement(t);for(const[n,v]of Object.entries(a))n=="class"?e.className=v:n.startsWith("on")?e[n]=v:n in e&&n!="list"?e[n]=v:e.setAttribute(n,v);e.append(...k.filter(x=>x!=null));return e};
 const zeige=d=>d?d.split("-").reverse().map(x=>String(+x)).join("."):"";
 let D=null,O=null,TEILE={},SPR=[],kette={},namen={},geaendert=false,jahr="";
@@ -74,7 +75,7 @@ function zeile(art,x,liste){const z=el("div",{class:"zeile z"});z.neu=()=>{z.cla
  const q=el("input",{value:x.quelle||"",class:"quelle",placeholder:"Link, Buch mit Seite, Urkunde …",autocomplete:"off"});q.oninput=()=>{x.quelle=q.value;geaendert=true;knoepfe()};
  z.append(...k,el("label",{class:"q"},el("span",{},"Woher weißt du das? (wird mit veröffentlicht)"),q),st);
  if(x.hinweis)z.append(el("div",{class:"hin"},x.hinweis.replace(/\b\d{4}(-\d\d){0,2}\b/g,zeige)));
- const weg=[];if(liste){const i=liste.indexOf(x);if(art=="namen"&&i>0)weg.push(el("button",{onclick:()=>{liste.splice(i,1);liste.unshift(x);geaendert=true;malen()}},"Zum Hauptnamen machen"));if(art=="namen"&&i==0)weg.push(el("b",{},"Hauptname"));if(x.nr==null||!(D.ort[art][x.nr].quelle||"").startsWith(WD))weg.push(el("button",{onclick:()=>{liste.splice(liste.indexOf(x),1);geaendert=true;malen()}},"Entfernen"))}
+ const weg=[];if(liste){const i=liste.indexOf(x);if(art=="namen"&&i>0)weg.push(el("button",{onclick:()=>{liste.splice(i,1);liste.unshift(x);geaendert=true;malen()}},"Zum Hauptnamen machen"));if(art=="namen"&&i==0)weg.push(el("b",{},"Hauptname"));if(x.nr==null||!auto(D.ort[art][x.nr].quelle))weg.push(el("button",{onclick:()=>{liste.splice(liste.indexOf(x),1);geaendert=true;malen()}},"Entfernen"))}
  const f=fuss(x,weg);if(f.childElementCount)z.append(f);z.neu();return z}
 function malen(){$("leer").hidden=true;$("form").hidden=$("leiste").hidden=false;const bereich=(t,...k)=>el("section",{},el("h2",{},t),...k);
  const dazu=(art,t,x)=>el("button",{onclick:()=>{O[art].push(x);geaendert=true;malen()}},t),oben=$("rechts").scrollTop;
